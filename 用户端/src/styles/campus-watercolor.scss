@@ -1,0 +1,74 @@
+uni-page-body, page {
+  --watercolor-ink: #402c23;
+  --watercolor-muted: #725c4c;
+  --watercolor-edge: #e6cfab;
+  --watercolor-paper: #fffaf0;
+  --watercolor-gold: #f4c46a;
+  --watercolor-wash: radial-gradient(ellipse at 85% 28%, #f5e1ba50, transparent 52%), #f8f3e9;
+  --campus-bg: #f8f3e9;
+  --campus-card: #fffaf0;
+  --campus-text: #402c23;
+  --campus-muted: #725c4c;
+  --campus-border: #e6cfab;
+  background: var(--watercolor-wash);
+  color: var(--watercolor-ink);
+}
+
+uni-page-body :is(.auth-page,.my-scroll,.detail-page,.bill-page,.reports-page,.chat-list) {
+  color: var(--watercolor-ink);
+}
+:is(.detail-page,.bill-page,.reports-page) .panel.panel,
+.chat-list .item.item,
+.my-content .campus-card.campus-card {
+  background: var(--watercolor-paper);
+  border-color: var(--watercolor-edge);
+  box-shadow: 0 4px 14px #7047230c;
+}
+:is(.detail-page,.bill-page,.reports-page) .primary.primary:not([disabled]),
+.auth-page .auth-primary.auth-primary:not([disabled]) {
+  background: var(--watercolor-gold);
+  color: #482a15;
+}
+.auth-page .auth-input.auth-input {
+  background: #fffaf2;
+  border-color: var(--watercolor-edge);
+}
+:is(.detail-page,.bill-page) .status.status {
+  background: #f8e8be;
+  color: #694723;
+}
+
+.mine-list.mine-list .hero,
+.my-content .profile-card.profile-card {
+  background: radial-gradient(ellipse at 85% 76%, #ecc18475, transparent 64%), #fbefd8;
+  border: 1px solid var(--watercolor-edge);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 5px #fff7e578;
+}
+.mine-list.mine-list .hero {
+  padding: 18px;
+  margin-bottom: 18px;
+}
+.my-content .profile-card.profile-card {
+  background:
+    linear-gradient(90deg, #fbefd8 54%, #fbefd800 89%),
+    url('../static/images/watercolor-profile.webp') right 8px center / auto 100% no-repeat,
+    #fbefd8;
+}
+.my-content .profile-card .profile-meta { max-width: min(55%, 420px); }
+.chat-list .message-heading.message-heading {
+  background: #fbefd8;
+  border: 1px solid var(--watercolor-edge);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.bottom-nav.bottom-nav {
+  border-color: #ead8b9;
+  background: #fffaf1;
+}
+.bottom-nav .publish-circle.publish-circle {
+  background: var(--watercolor-gold);
+  border-color: #fffaf1;
+}
+

@@ -1,0 +1,40 @@
+page {
+  --campus-bg: #FAF8F4;
+  --campus-card: #FFFFFF;
+  --campus-accent: #B84F20;
+  --campus-soft: #FFF0E5;
+  --campus-text: #292520;
+  --campus-muted: #6F6962;
+  --campus-border: #E9E4DD;
+  --campus-alert: #B23832;
+  background: var(--campus-bg);
+  color: var(--campus-text);
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+button, input, textarea { font-family: inherit; }
+button:focus-visible, navigator:focus-visible, [role=button]:focus-visible { outline: 2px solid #B84F20; outline-offset: 3px; }
+.account-page { max-width: 720px; margin: 0 auto; padding: 24px 20px 48px; color: var(--campus-text); }
+.page-heading { font-size: 26px; font-weight: 700; line-height: 1.4; margin: 0 0 8px; }
+.page-intro { font-size: 14px; color: var(--campus-muted); line-height: 1.8; margin-bottom: 24px; }
+.campus-card { background: var(--campus-card); border: 1px solid var(--campus-border); border-radius: 16px; overflow: hidden; margin: 16px 0; }
+.account-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 16px; font-size: 15px; color: var(--campus-text); border-bottom: 1px solid var(--campus-border); }
+.account-row:last-child { border-bottom: 0; }
+.account-row-main { flex: 1; min-width: 0; }
+.account-row-detail { color: var(--campus-muted); font-size: 13px; line-height: 1.7; }
+.account-row-value { color: var(--campus-muted); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+.account-chevron { color: var(--campus-muted); flex-shrink: 0; }
+.attention-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--campus-alert); vertical-align: middle; margin-left: 6px; flex-shrink: 0; }
+.attention-text { color: var(--campus-alert) !important; }
+.account-button { min-height: 46px; line-height: 46px; border-radius: 12px; background: var(--campus-accent); color: #fff; font-size: 15px; font-weight: 600; margin: 24px 0 0; }
+.account-button[disabled] { background: #E9E4DD; color: #6F6962; }
+.account-note { font-size: 13px; line-height: 1.8; color: var(--campus-muted); padding: 0 4px; }
+.group-list, .detail-page, .bill-page, .report-page { max-width: 960px; margin-left: auto; margin-right: auto; }
+/* #ifdef H5 */
+uni-navigator.account-row > a { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+uni-page-body { background: #FAF8F4; }
+uni-tabbar .uni-tabbar__label { font-size: 12px !important; line-height: 18px; }
+uni-tabbar .uni-tabbar__icon { width: 24px; height: 24px; }
+@media (min-width: 768px) {
+  .group-list, .detail-page, .bill-page, .report-page { padding-left: 32px !important; padding-right: 32px !important; }
+}
+/* #endif */

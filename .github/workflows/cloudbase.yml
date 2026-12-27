@@ -1,0 +1,135 @@
+name: Campus CI and Shanghai deployment
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campus-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: campus_test
+          POSTGRES_PASSWORD: campus_ci_test_only
+          POSTGRES_DB: campus_pg_test_ci
+          TZ: Asia/Shanghai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U campus_test -d campus_pg_test_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      HUSKY: '0'
+      TZ: Asia/Shanghai
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8 -Djava.awt.headless=true
+      CAMPUS_POSTGRES_TEST: '1'
+      CAMPUS_HTTP_RPC_TEST: '1'
+      CAMPUS_POSTGRES_TEST_URL: jdbc:postgresql://127.0.0.1:5432/campus_pg_test_ci
+      CAMPUS_POSTGRES_TEST_USER: campus_test
+      CAMPUS_POSTGRES_TEST_PASSWORD: campus_ci_test_only
+    outputs:
+      artifact-name: campus-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: 后端/pom.xml
+      - name: Install pnpm
+        run: npm install --global pnpm@11.25.0
+      - name: Check deployment upload boundaries
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+          node --test scripts/ci/ocr-cache.test.mjs scripts/ci/frontend-cache.test.mjs
+      - name: Build user frontend
+        working-directory: 用户端
+        env:
+          VITE_API_BASE_URL: /api
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tsc
+          node ../scripts/test-account-navigation.cjs
+          pnpm build:h5
+      - name: Build administration frontend
+        working-directory: 管理端
+        env:
+          CAMPUS_ADMIN_BASE: /console/
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Backend and PostgreSQL regressions
+        run: >-
+          mvn --batch-mode --no-transfer-progress -f 后端/pom.xml
+          '-Dtest=*,!TemplateApplicationTests,!GroupIdempotencyRetentionTest,!MessageRecallClockTest' test
+      - name: Legacy database regressions with PostgreSQL configuration
+        env:
+          SPRING_PROFILES_ACTIVE: postgres,cloudbase
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/campus_pg_test_ci
+          SPRING_DATASOURCE_USERNAME: campus_test
+          SPRING_DATASOURCE_PASSWORD: campus_ci_test_only
+          CAMPUS_JWT_SECRET: ci-only-isolated-tests-never-use-this-in-production
+          CAMPUS_BOOTSTRAP_ADMIN: ''
+          CAMPUS_BOOTSTRAP_PASSWORD: ''
+        run: >-
+          mvn --batch-mode --no-transfer-progress -f 后端/pom.xml
+          -Dtest=TemplateApplicationTests,GroupIdempotencyRetentionTest,MessageRecallClockTest test
+      - name: Package backend
+        run: mvn --batch-mode --no-transfer-progress -f 后端/pom.xml -DskipTests package
+      - name: Start the packaged Jar against isolated PostgreSQL
+        run: node scripts/ci/smoke-jar.mjs
+      - name: Prepare compiled upload
+        id: package
+        run: node scripts/ci/package-cloudbase.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: campus-${{ github.sha }}
+          path: ${{ steps.package.outputs.directory }}
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: error
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: cou-campus-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: campus-${{ github.sha }}
+          path: ${{ runner.temp }}/campus-upload
+      - name: Install CloudBase CLI
+        run: npm install --global @cloudbase/cli@3.10.1
+      - name: Publish and verify Shanghai service
+        env:
+          CLOUDBASE_DEPLOY_API_KEY: ${{ secrets.CLOUDBASE_DEPLOY_API_KEY }}
+          CLOUDBASE_UPLOAD_DIRECTORY: ${{ runner.temp }}/campus-upload
+        run: node scripts/ci/deploy-cloudbase.mjs

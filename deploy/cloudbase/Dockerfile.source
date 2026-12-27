@@ -1,0 +1,39 @@
+FROM __OCR_CACHE_IMAGE__ AS ocr-cache
+FROM maven:3.9.9-eclipse-temurin-17@sha256:f58d59b6273e785ac0a4477f6e9b5ba1d7731c75b906c0f7b34076f1851318cc AS backend-build
+WORKDIR /build
+COPY --from=ocr-cache /opt/campus/app.jar /tmp/previous.jar
+RUN mkdir /tmp/ocr \
+    && cd /tmp/ocr && jar xf /tmp/previous.jar BOOT-INF/classes/tessdata \
+    && mkdir -p /build/src/main/resources/tessdata \
+    && cp BOOT-INF/classes/tessdata/*.traineddata /build/src/main/resources/tessdata/ \
+    && rm /tmp/previous.jar
+COPY backend/ /build/
+COPY tessdata.sha256 /tmp/tessdata.sha256
+RUN sha256sum -c /tmp/tessdata.sha256 \
+    && mvn --batch-mode --no-transfer-progress --strict-checksums -s /build/maven-settings.xml -DskipTests package
+
+FROM eclipse-temurin:17-jre-noble
+ENV TZ=Asia/Shanghai \
+    SPRING_PROFILES_ACTIVE=postgres,cloudbase \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=55 -XX:+ExitOnOutOfMemoryError -Djava.awt.headless=true -Duser.timezone=Asia/Shanghai" \
+    OMP_THREAD_LIMIT=1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nginx libtesseract5 libgomp1 ca-certificates curl tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --create-home campus \
+    && mkdir -p /opt/campus /tmp/nginx /opt/site/user /opt/site/console \
+    && chown -R campus:campus /opt/campus /tmp/nginx
+WORKDIR /opt/campus
+# __CACHED_FRONTEND_ASSETS__
+COPY --from=backend-build /build/target/template.jar /opt/campus/app.jar
+COPY user/ /opt/site/user/
+COPY console/ /opt/site/console/
+COPY nginx.conf /opt/campus/nginx.conf
+COPY entrypoint.sh /opt/campus/entrypoint.sh
+COPY frontend-cache.sha256 /tmp/frontend-cache.sha256
+RUN if [ -s /tmp/frontend-cache.sha256 ]; then cd /opt/site && sha256sum -c /tmp/frontend-cache.sha256; fi \
+    && rm /tmp/frontend-cache.sha256 \
+    && bash -n /opt/campus/entrypoint.sh && chmod 755 /opt/campus/entrypoint.sh
+USER campus
+EXPOSE 8080
+ENTRYPOINT ["/usr/bin/tini", "--", "/bin/bash", "/opt/campus/entrypoint.sh"]

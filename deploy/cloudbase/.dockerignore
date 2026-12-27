@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!app.jar
+!nginx.conf
+!entrypoint.sh
+!user/
+!user/**
+!console/
+!console/**

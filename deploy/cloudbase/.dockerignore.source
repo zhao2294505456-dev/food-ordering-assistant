@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!nginx.conf
+!entrypoint.sh
+!ocr-models.json
+!tessdata.sha256
+!frontend-cache.sha256
+!backend/
+!backend/**
+!user/
+!user/**
+!console/
+!console/**

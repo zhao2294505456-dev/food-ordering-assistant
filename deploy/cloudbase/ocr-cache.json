@@ -1,0 +1,7 @@
+{
+  "bootstrapVersion": "cou-campus-005",
+  "tessdata": {
+    "chi_sim.traineddata": "fc05d89ab31d8b4e226910f16a8bcbf78e43bae3e2580bb5feefd052efdab363",
+    "eng.traineddata": "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047"
+  }
+}

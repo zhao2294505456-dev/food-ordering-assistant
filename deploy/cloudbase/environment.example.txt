@@ -1,0 +1,26 @@
+# 在 CloudBase 云托管“环境变量”逐项填写；此文件只含占位符，不放真实值。
+# 上海 CloudBase 个人版共享 PostgreSQL：走 HTTPS/RPC，不填 JDBC 账号密码。
+SPRING_PROFILES_ACTIVE=postgres,cloudbase,cloudbase-http
+CLOUDBASE_ENV_ID=自己的上海环境ID
+CLOUDBASE_APIKEY=仅注入后端的专用服务端APIKey
+CAMPUS_JWT_SECRET=自行生成并固定保存的至少32字节随机字符串
+CAMPUS_BOOTSTRAP_ADMIN=自行选择的初始管理员账号
+CAMPUS_BOOTSTRAP_PASSWORD=自行选择的至少12位管理员密码
+# 可选服务按需填写，未填写时保留基础拼单和账号密码登录。
+# DEEPSEEK_API_KEY=
+# DOUBAO_API_KEY=
+# CAMPUS_MAP_AMAP_WEB_KEY=
+# CAMPUS_MAP_AMAP_SERVICE_KEY=
+# 真实阿里云PNVS通道；先应用 db/postgresql/007-cloudbase-phone.sql。
+CAMPUS_SMS_ENABLED=true
+CAMPUS_SMS_PROVIDER=aliyun
+CAMPUS_SMS_DEMO_ENABLED=false
+CAMPUS_SMS_ACCESS_KEY_ID=原有短信RAM账号AccessKeyId仅注入后端
+CAMPUS_SMS_ACCESS_KEY_SECRET=原有短信RAM账号AccessKeySecret仅注入后端
+CAMPUS_SMS_SIGN_NAME=原有短信签名
+CAMPUS_SMS_LOGIN_TEMPLATE=100001
+CAMPUS_SMS_BIND_TEMPLATE=100004
+CAMPUS_SMS_SCHEME_PREFIX=campus
+CAMPUS_SMS_DAILY_LIMIT=200
+# 不使用短信的独立环境可设置 CAMPUS_SMS_PROVIDER=disabled，前端自动使用账号密码。
+# 标准直连 PostgreSQL 可另用 postgres,cloudbase 及 SPRING_DATASOURCE_*，见 docs/11。

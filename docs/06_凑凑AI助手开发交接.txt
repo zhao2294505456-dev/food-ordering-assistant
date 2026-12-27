@@ -1,0 +1,155 @@
+凑凑 AI 助手开发交接（2026-12-05）
+
+请在当前代码基础上继续完成开发、联调和验证，不要重新创建演示项目。
+
+一、项目位置与分支要求
+
+项目目录：C:\Desktop\校园拼单_团队开发交接包_2026-12-01
+交接时已实际检查：当前分支为 ai-assistant，跟踪 origin/ai-assistant。
+已有改动均留在工作区，尚未提交；部分新增文件显示为 untracked，必须一并保留。
+后续 AI 助手开发只在 ai-assistant 分支进行，不直接向 main 提交。
+完成后进行功能测试；未经用户确认，不合并至 main。
+接手先运行 git status --short --branch，避免覆盖用户或其他成员的新改动。
+
+二、用户已经明确的需求
+
+新增一只名为“凑凑”的小宠物助手，放在现有拼单模块中。
+它需要能简单自然交流、回答用户不懂的问题，并辅助找拼单搭子。
+模型供应商已经选定为 DeepSeek。
+典型需求：“还差12元，帮我找搭子”，返回一到两个真实且合适的拼单帖子。
+用户在美团、淘宝闪购自行选餐；凑凑的主要定位是交流、答疑、找搭子。
+第一版不要求自动选餐、自动合并外部购物车、自动支付或真实骑手状态同步。
+
+三、必须先读的项目约定
+
+AGENTS.md
+README.md
+docs/01_产品使用与当前功能.txt
+docs/02_环境安装与启动.md
+docs/03_AI接手与协作.md
+docs/04_接口与数据入口.md
+
+旧交接文档写有“AI助手暂不安排”，这是历史范围；本次用户已经明确要求新增 AI 助手。
+技术栈是现有 Uni-app/Vue3/TypeScript 用户端 + Spring Boot/Java17/MyBatis + MySQL。
+复用 token 请求头和后端 USER 角色、有效账号、拼单成员校验，不相信前端传入的操作者 userId。
+不修改现有分摊算法、补款核对、举报私有、收款码私有、发起人最终结束等核心规则。
+SQL 必须增量幂等，不能清库、重建业务数据。
+密钥仅放后端本机环境，不提交、不打印、不要求用户发到聊天。
+
+四、已经写入工作区的首版代码（尚未完成验收）
+
+后端新增：
+后端/src/main/java/com/project/platform/controller/AssistantController.java
+后端/src/main/java/com/project/platform/dto/AssistantRequest.java
+后端/src/main/java/com/project/platform/mapper/AssistantMapper.java
+后端/src/main/java/com/project/platform/service/AssistantModelClient.java
+后端/src/main/java/com/project/platform/service/AssistantService.java
+后端/src/main/java/com/project/platform/vo/AssistantView.java
+后端/src/main/resources/db/migrations/20261204-assistant.sql
+
+后端修改：
+后端/src/main/resources/application.yaml
+在原 group-order.sql 后增加上述迁移脚本的启动执行配置。
+
+前端新增：
+用户端/src/components/CoucouAssistant.vue
+用户端/src/components/AssistantOffer.vue
+用户端/src/services/assistant.ts
+用户端/src/types/assistant.ts
+
+前端修改：
+用户端/src/pages/group/index.vue
+用户端/src/pages/group/mine.vue
+用户端/src/pages/group/detail.vue
+
+目前没有修改 pages.json、登录鉴权封装、依赖清单、锁文件或金额分摊算法。
+
+五、当前实现思路
+
+1. CoucouAssistant 用 CSS 绘制简单饭团宠物，带轻动画，点击打开聊天框。
+   大厅、我的拼单和详情页有入口；支持普通输入、聊一聊、找搭子、下一步怎么做。
+   聊天只在当前页面内存保留，不使用 localStorage 作为共享业务数据。
+   向模型最多发送最近六条对话。切换账号或拼单时清理当前对话。
+
+2. AssistantModelClient 调用 https://api.deepseek.com/chat/completions。
+   环境变量 DEEPSEEK_API_KEY；可选 DEEPSEEK_MODEL，当前代码默认 deepseek-flash。
+   接手时核对实际账号可用的模型名称和请求参数，再完成真实 API 联调。
+   当前使用 JSON 输出，同时返回聊天回答和意图：help 或 recommend，以及店名、取餐点、缺口。
+   模型负责理解和自然交流，后端负责真实帖子查询；模型不直接执行加入或资金操作。
+   本单上下文只发送门店、取餐点、阶段，不自动发送成员身份、清单明细、账单、二维码或举报。
+   超时、供应商失败、无效 JSON、无密钥时降级到明确标识的 BASIC 基础模式。
+   BASIC 模式只有基础筛选和预设流程说明，不具备自由聊天能力。
+
+3. 推荐目前按“相同店名 + 相同取餐点”匹配，不是地理距离或语义相似度推荐。
+   查询只包含 OPEN、未截止、当前用户尚未加入的拼单，最多两条。
+   SQL 优先选择公开参考金额可覆盖缺口的帖子，再选择金额不足或未公开金额的帖子。
+   未公开金额会明确显示待确认，不伪造已补足起送门槛。
+   目前没有结构化用餐时间、平台一致性或距离筛选，页面提示再次核对分店、平台和用餐时间。
+   推荐列表读取公开摘要和主动公开的金额，不读取非成员的私有餐品或账单。
+   “加入并查看”会先弹出用户确认，再调用现有 joinGroup；不会自动合并两个拼单。
+
+4. 现有业务没有公开的可凑金额，因此新增了可选的发起人公开金额功能。
+   AssistantOffer 放在发起人的拼单详情中，手动填写“本单愿意一起凑的参考金额”。
+   这是当前首版设计，不是已有业务规则，接手应复核文案与金额含义是否清楚。
+   不是自动公开成员餐品合计，也不是实付或承诺付款；金额变化须主动更新。
+   独立表 campus_assistant_offer 保存 available_cents、enabled、version、updated_at。
+   默认不公开；发起人确认后公开，可撤回。
+   保存时复用拼单行锁、校验发起人和版本；仅招募且未截止时可公开，撤回可在后续阶段进行。
+
+六、新增接口
+
+POST /member/group-orders/assistant/chat
+请求字段：message、可选 groupId、shopName、pickupPoint、gapCents、history。
+gapCents 是整数分；history 是最多六条 {role, content}，角色只允许 user/assistant。
+若带 groupId，先校验当前用户是该拼单成员，再读取门店、取餐点、状态。
+返回 text、mode、notice、采用的条件和 candidates。
+
+GET /member/group-orders/{id}/assistant-offer
+PUT /member/group-orders/{id}/assistant-offer
+仅有效 USER 账号中的该单发起人可管理。
+PUT 请求为 {amount, enabled, version}，amount 是元，后端转为整数分保存。
+响应仍用原项目 {code, msg, data}；业务校验失败 code 为 422。
+H5 请求仍通过 /api 代理，复用原 token 请求头。
+
+七、真实验证状态（不要当作已经验收）
+
+已完成：
+- 安装用户端锁文件规定的依赖，使用 pnpm，未修改锁文件。
+- 在一次中间代码状态运行 Maven compile 成功。
+- 启动过 pnpm build:h5；交接检查能看到 dist/build/h5 下产物。
+
+尚未确认/尚未完成：
+- 中间编译后又调整过聊天返回、提示词、条件优先级等代码，最终状态须重新编译。
+- 原前端构建进程会话在交接时已不可读取，未收回完整成功日志，须重新执行构建确认。
+- 尚未运行最终 TypeScript 检查。
+- 尚未新增或运行助手权限、状态、模型异常、推荐和资金主流程回归测试。
+- 尚未进行浏览器实际交互验收。
+- 尚未配置真实 DeepSeek 密钥，未做供应商真实请求联调。
+- 当前项目未发现 配置/local.ps1，未验证数据库连接和迁移执行。
+- 不可声称“功能测试通过”“真实 AI 已接通”或“可以直接发布”。
+
+八、接手后要完成的工作
+
+1. 审查现有首版代码，修正编译、类型、交互和业务问题，保留原项目结构。
+2. 核对 DeepSeek 可用模型与 JSON 参数，补本机配置示例和启动说明，不写入真实密钥。
+3. 验证自然聊天、常识答疑、拼单流程答疑、多轮补充门店/取餐点/金额，以及修改已填条件。
+   检查过期条件、模型误解金额、无效或截断 JSON 不会导致错误推荐或伪造操作结果。
+4. 验证无密钥、超时、上游错误时的基础模式提示与重试；现有内存限流也需测试。
+5. 用至少两名用户及非成员账号验证：真实推荐、最多两条、排除已参与/锁定/截止帖子。
+   同时验证公开金额排名、未知金额提示、用户确认加入及加入时帖子已变更的情况。
+6. 验证只有发起人能公开/撤回金额，伪造 userId、非成员 groupId、ADMIN/RIDER token 均不能越权。
+   测试版本冲突、截止与锁定、金额边界、撤回后不再用于新推荐。
+7. 跑现有拼单、分摊、补款核对、收款码、举报和最终结束回归。
+8. 检查手机布局、弹窗滚动/键盘、宠物是否遮挡按钮，补充有意义的自动化测试和接口文档。
+9. 最后交付修改文件、接口、SQL、测试命令与结果、剩余外部依赖。不要未经用户确认合并 main。
+
+九、本机工具提示
+
+Node/pnpm 已可用；用户端 node_modules 已安装。
+本次测试使用到的 Java/Maven 位于：
+C:\Desktop\外卖拼单\.tools\jdk-17
+C:\Desktop\外卖拼单\.tools\apache-maven-3.9.9
+项目自己的 .tools/m2 已复制 Maven 缓存，.tools/pnpm-store 有本次依赖缓存，均在 .gitignore 中。
+这些绝对路径仅是本机工具位置，不要固化到团队启动脚本或提交源码。
+编译示例：临时设置 JAVA_HOME 后，在后端目录运行 Maven，参数 -Dmaven.repo.local=../.tools/m2。
+完整 Spring 上下文测试需要本机 MySQL 配置；先按 docs/02 配置，不要覆盖或清空已有数据库。

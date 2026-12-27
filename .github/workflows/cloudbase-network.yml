@@ -1,0 +1,55 @@
+name: Check CloudBase upload connectivity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  network:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check public upload endpoint without credentials
+        shell: python
+        run: |
+          import json, socket, ssl, time
+          host = 'cloudbaserun-code-cos.cloudbase.net'
+          print('Resolving the public CloudBase upload endpoint.', flush=True)
+          started = time.monotonic()
+          answers = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+          unique = {(family, protocol, address) for family, kind, protocol, canon, address in answers}
+          print(json.dumps({'dnsSeconds': round(time.monotonic()-started, 3), 'addresses': [a[2][0] for a in unique]}), flush=True)
+          for family, protocol, address in sorted(unique, key=lambda value: value[0])[:8]:
+              started = time.monotonic()
+              row = {'address': address[0], 'family': family}
+              connection = socket.socket(family, socket.SOCK_STREAM, protocol)
+              connection.settimeout(5)
+              try:
+                  connection.connect(address)
+                  row['tcpSeconds'] = round(time.monotonic()-started, 3)
+                  with ssl.create_default_context().wrap_socket(connection, server_hostname=host) as tls:
+                      tls.sendall(('HEAD / HTTP/1.1\r\nHost: '+host+'\r\nConnection: close\r\n\r\n').encode())
+                      status = tls.recv(512).split(b'\r\n', 1)[0].split()
+                      row['httpStatus'] = int(status[1]) if len(status)>1 else None
+              except Exception as error:
+                  row['errorClass'] = type(error).__name__
+                  row['errno'] = getattr(error, 'errno', None)
+              finally:
+                  connection.close()
+              row['seconds'] = round(time.monotonic()-started, 3)
+              print(json.dumps(row), flush=True)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Install CloudBase CLI
+        run: npm install --global @cloudbase/cli@3.10.1
+      - name: Upload tiny harmless ZIP without publishing
+        env:
+          CLOUDBASE_DEPLOY_API_KEY: ${{ secrets.CLOUDBASE_DEPLOY_API_KEY }}
+        run: node scripts/ci/deploy-cloudbase.mjs --small-upload-probe

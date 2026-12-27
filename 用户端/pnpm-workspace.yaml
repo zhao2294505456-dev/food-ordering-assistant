@@ -1,0 +1,7 @@
+# Existing locked dependencies that need their reviewed installation scripts.
+allowBuilds:
+  core-js@3.32.0: true
+  core-js@3.45.1: true
+  esbuild@0.17.18: true
+  esbuild@0.20.2: true
+  vue-demi@0.14.5: true

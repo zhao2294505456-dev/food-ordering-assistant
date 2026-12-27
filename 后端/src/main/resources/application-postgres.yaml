@@ -1,0 +1,23 @@
+# 仅显式开启 postgres profile 时使用，不改变原 MySQL 开发配置。
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      connection-timeout: 30000
+      connection-init-sql: SET TIME ZONE 'Asia/Shanghai'
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/postgresql/001-schema.sql,classpath:db/postgresql/008-member-leave.sql
+      # 整份迁移作为一个 PostgreSQL 事务执行，支持 DO / 函数体中的分号。
+      separator: "^^^ END OF SCRIPT ^^^"
+campus:
+  database:
+    postgresql: true
+pagehelper:
+  helper-dialect: postgresql

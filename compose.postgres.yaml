@@ -1,0 +1,19 @@
+# 独立本地 PostgreSQL：与原 MySQL compose.yaml 分开，不读取或迁移 MySQL 数据。
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: campus_dev
+      POSTGRES_DB: campus_pg_dev
+      POSTGRES_PASSWORD: ${CAMPUS_PG_PASSWORD:?请先设置 CAMPUS_PG_PASSWORD}
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - campus_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus_dev -d campus_pg_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+volumes:
+  campus_postgres:

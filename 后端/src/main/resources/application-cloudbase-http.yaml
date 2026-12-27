@@ -1,0 +1,12 @@
+# 按 postgres,cloudbase,cloudbase-http 顺序启用；业务事务由数据库 RPC 承担。
+spring:
+  datasource:
+    url: ""
+    username: ""
+    password: ""
+  sql:
+    init:
+      mode: never
+mybatis:
+  configuration:
+    local-cache-scope: STATEMENT

@@ -1,0 +1,16 @@
+server:
+  address: 127.0.0.1
+  port: 18080
+  forward-headers-strategy: framework
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 22MB
+logging:
+  level:
+    com.project.platform: info
+campus:
+  map:
+    amap-service-key: ${CAMPUS_MAP_AMAP_SERVICE_KEY:}
+    amap-web-key: ${CAMPUS_MAP_AMAP_WEB_KEY:}

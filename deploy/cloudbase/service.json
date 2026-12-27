@@ -1,0 +1,11 @@
+{
+  "envId": "campus-pindan-d4gqmg3sl2fc31524",
+  "region": "ap-shanghai",
+  "serverName": "cou-campus",
+  "port": 8080,
+  "minInstances": 0,
+  "maxInstances": 1,
+  "initialDelaySeconds": 2,
+  "publicUrl": "https://cou-campus-372311-10-1575039708.sh.run.tcloudbase.com",
+  "requiredSmsProvider": "aliyun"
+}
